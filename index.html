@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ApnaMart - Interactive Store Layout & Product Finder</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for crisp retail & grocery icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        mart: {
+                            primary: '#059669', // Emerald 600
+                            dark: '#064e3b',
+                            light: '#d1fae5',
+                            accent: '#f59e0b', // Amber 500
+                            surface: '#f8fafc',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Animations & Store Floor Plan Effects */
+        body {
+            background-color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        /* Subtle Supermarket Tile Floor Grid */
+        .store-floor-grid {
+            background-color: #ffffff;
+            background-image: 
+                linear-gradient(to right, rgba(226, 232, 240, 0.7) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(226, 232, 240, 0.7) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+
+        /* Glowing Pulse Animation for Highlighted Rack */
+        @keyframes rackGlow {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7), 0 10px 25px -5px rgba(245, 158, 11, 0.4);
+                transform: translateY(-2px) scale(1.015);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(245, 158, 11, 0), 0 15px 30px -5px rgba(245, 158, 11, 0.6);
+                transform: translateY(-4px) scale(1.025);
+            }
+        }
+
+        .rack-highlighted {
+            animation: rackGlow 1.8s infinite ease-in-out;
+            border-color: #f59e0b !important;
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+            z-index: 20;
+        }
+
+        /* Specific Slot Pulse Animation */
+        @keyframes slotBeacon {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.85);
+            }
+            50% {
+                transform: scale(1.12);
+                box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+            }
+        }
+
+        .slot-active {
+            animation: slotBeacon 1.2s infinite ease-in-out;
+            background-color: #ef4444 !important;
+            color: #ffffff !important;
+            border-color: #b91c1c !important;
+            font-weight: 800;
+            z-index: 30;
+        }
+
+        /* Animated SVG Walking Path */
+        @keyframes dashFlow {
+            to {
+                stroke-dashoffset: -24;
+            }
+        }
+
+        .walking-path-line {
+            stroke-dasharray: 8, 4;
+            animation: dashFlow 0.7s linear infinite;
+        }
+
+        /* Equalizer Bars for Background Music */
+        @keyframes eqBounce {
+            0%, 100% { height: 4px; }
+            50% { height: 16px; }
+        }
+
+        .eq-bar {
+            width: 3px;
+            border-radius: 99px;
+            background-color: #10b981;
+            transition: height 0.2s ease;
+        }
+
+        .eq-playing .eq-bar:nth-child(1) { animation: eqBounce 0.6s infinite ease-in-out 0.0s; }
+        .eq-playing .eq-bar:nth-child(2) { animation: eqBounce 0.5s infinite ease-in-out 0.2s; }
+        .eq-playing .eq-bar:nth-child(3) { animation: eqBounce 0.7s infinite ease-in-out 0.1s; }
+        .eq-playing .eq-bar:nth-child(4) { animation: eqBounce 0.55s infinite ease-in-out 0.3s; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Rack Card Hover Elevation */
+        .rack-unit {
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .rack-unit:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.15);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
+                        <i class="fa-solid fa-basket-shopping text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-display font-extrabold text-xl tracking-tight text-slate-900">Apna<span class="text-emerald-600">Mart</span></h1>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+                                Self-Service Superstore
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500">Pick a basket &bull; Explore racks &bull; Instant item locator</p>
+                    </div>
+                </div>
+
+                <!-- Right Controls: Background Music Changer + Shopping Basket -->
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    
+                    <!-- Store Ambient Music Control -->
+                    <div class="flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1 shadow-inner">
+                        <button id="musicToggleBtn" onclick="toggleMusicPlay()" title="Mute / Unmute Store IoT Speaker"
+                            class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 transition shadow-sm text-xs font-semibold">
+                            <i id="musicPlayIcon" class="fa-solid fa-volume-high text-emerald-600"></i>
+                            <div id="eqVisualizer" class="flex items-end gap-[2px] h-4 w-4 justify-center eq-playing">
+                                <span class="eq-bar"></span>
+                                <span class="eq-bar"></span>
+                                <span class="eq-bar"></span>
+                                <span class="eq-bar"></span>
+                            </div>
+                            <div class="hidden md:flex flex-col items-start text-left leading-tight">
+                                <span id="iotSpeakerStatus" class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-600 flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> IoT Speaker: LIVE
+                                </span>
+                                <span id="musicTrackName" class="max-w-[145px] truncate text-slate-700 font-bold text-[11px]">1. Chill Supermarket Lo-Fi</span>
+                            </div>
+                        </button>
+                        <button id="musicNextBtn" onclick="changeMusicTrack()" title="Change Store Background Music"
+                            class="ml-1 px-2.5 py-1.5 rounded-lg hover:bg-white text-slate-600 hover:text-emerald-700 transition text-xs font-semibold flex items-center gap-1.5">
+                            <i class="fa-solid fa-forward-step"></i>
+                            <span class="hidden sm:inline">Change Vibe</span>
+                        </button>
+                    </div>
+
+                    <!-- My Shopping Basket Button -->
+                    <button onclick="toggleBasketDrawer()" 
+                        class="relative flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3.5 py-2 rounded-xl font-semibold text-sm shadow-md shadow-emerald-600/20 transition">
+                        <i class="fa-solid fa-shopping-basket"></i>
+                        <span class="hidden sm:inline">My Basket</span>
+                        <span id="basketCountBadge" class="bg-amber-400 text-slate-900 text-xs font-extrabold px-1.5 py-0.5 rounded-full min-w-[22px] text-center">
+                            0
+                        </span>
+                    </button>
+
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Smart Search Hero & Quick Filters -->
+    <section class="bg-gradient-to-b from-white to-slate-100 border-b border-slate-200/80 pt-5 pb-6 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-4">
+                <h2 class="font-display font-bold text-lg sm:text-2xl text-slate-800">
+                    Kya dhund rahe hain? <span class="text-emerald-600">Search karein & exact rack dekhein!</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                    Type any grocery item (English ya Hinglish mein) — store map par rack aur shelf turant highlight ho jayegi.
+                </p>
+            </div>
+
+            <!-- Search Input Box -->
+            <div class="relative z-30">
+                <div class="relative flex items-center">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <i class="fa-solid fa-magnifying-glass text-emerald-600 text-lg"></i>
+                    </div>
+                    <input type="text" id="productSearchInput" autocomplete="off"
+                        placeholder="Search e.g., Aashirvaad Atta, Maggi, Mustard Oil, Parle-G, Milk, Shampoo, Dal..."
+                        class="w-full pl-12 pr-24 py-3.5 sm:py-4 bg-white border-2 border-slate-200 focus:border-emerald-500 rounded-2xl text-sm sm:text-base font-medium text-slate-800 placeholder-slate-400 shadow-lg shadow-slate-200/50 focus:outline-none transition">
+                    
+                    <button id="clearSearchBtn" onclick="clearSearch()" 
+                        class="hidden absolute right-3 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold transition">
+                        Clear <i class="fa-solid fa-xmark ml-1"></i>
+                    </button>
+                </div>
+
+                <!-- Live Auto-Complete Dropdown -->
+                <div id="searchDropdown" class="hidden absolute left-0 right-0 mt-2 bg-white border border-slate-200 rounded-2xl shadow-2xl max-h-80 overflow-y-auto divide-y divide-slate-100">
+                    <!-- Results injected by JS -->
+                </div>
+            </div>
+
+            <!-- Quick Filter Pills -->
+            <div class="flex flex-wrap items-center justify-center gap-2 mt-3.5">
+                <span class="text-xs font-semibold text-slate-400 mr-1"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i>Popular:</span>
+                <button onclick="quickSearch('Atta')" class="px-3 py-1 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-700 transition shadow-sm">🌾 Atta / Flour</button>
+                <button onclick="quickSearch('Oil')" class="px-3 py-1 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-700 transition shadow-sm">🫗 Cooking Oil</button>
+                <button onclick="quickSearch('Maggi')" class="px-3 py-1 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-700 transition shadow-sm">🍜 Maggi & Snacks</button>
+                <button onclick="quickSearch('Tea')" class="px-3 py-1 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-700 transition shadow-sm">☕ Chai & Coffee</button>
+                <button onclick="quickSearch('Milk')" class="px-3 py-1 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-700 transition shadow-sm">🥛 Dairy & Bread</button>
+                <button onclick="quickSearch('Shampoo')" class="px-3 py-1 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-700 transition shadow-sm">🧴 Shampoo & Soap</button>
+                <button onclick="quickSearch('Dal')" class="px-3 py-1 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-700 transition shadow-sm">🍲 Dal & Rice</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content: Store Map (Left/Center) + Inspector & Item Locator Panel (Right) -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- LEFT 8 COLS: INTERACTIVE SUPERMARKET FLOOR PLAN -->
+            <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/60 overflow-hidden">
+                
+                <!-- Map Header & Legend -->
+                <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                        <h3 class="font-display font-bold text-sm sm:text-base tracking-wide">LIVE STORE FLOOR PLAN (8 AISLE RACKS)</h3>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-300">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> Highlighted Rack</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-red-500 inline-block"></span> Exact Slot</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded border border-dashed border-emerald-400 inline-block"></span> Walk Path</span>
+                    </div>
+                </div>
+
+                <!-- Floor Plan Interactive Canvas Container -->
+                <div id="storeFloorContainer" class="relative store-floor-grid p-4 sm:p-6 select-none">
+                    
+                    <!-- Dynamic SVG Overlay for Walking Path from Entrance to Target Rack -->
+                    <svg id="walkingPathSvg" class="absolute inset-0 w-full h-full pointer-events-none z-10" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                                <polygon points="0 0, 8 3, 0 6" fill="#059669" />
+                            </marker>
+                        </defs>
+                        <path id="guidePath" d="" fill="none" stroke="#059669" stroke-width="3.5" stroke-linecap="round" class="walking-path-line hidden" marker-end="url(#arrowhead)" />
+                        <circle id="pathStartDot" cx="0" cy="0" r="6" fill="#059669" class="hidden" />
+                    </svg>
+
+                    <!-- TOP WALL: Fresh Zone & Cold Storage -->
+                    <div class="mb-5 grid grid-cols-1 sm:grid-cols-2 gap-3 relative z-10">
+                        <!-- Rack H: Fresh Fruits & Vegetables -->
+                        <div id="rack-H" onclick="selectRack('H')" 
+                            class="rack-unit cursor-pointer rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 p-3.5 relative">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white font-display font-bold text-xs">RACK H</span>
+                                    <span class="font-bold text-sm text-emerald-950">🥬 Fresh Fruits & Veggies</span>
+                                </div>
+                                <span class="text-[11px] font-semibold text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-emerald-200">North Wall</span>
+                            </div>
+                            <div class="grid grid-cols-4 gap-1.5">
+                                <div id="slot-H1" onclick="event.stopPropagation(); selectSlot('H', 'H1')" class="slot-box text-center py-1.5 px-1 rounded-lg bg-white border border-emerald-200 text-[11px] font-bold text-slate-700 hover:bg-emerald-100 transition">H1<br><span class="text-[9px] font-normal text-slate-500">Leafy</span></div>
+                                <div id="slot-H2" onclick="event.stopPropagation(); selectSlot('H', 'H2')" class="slot-box text-center py-1.5 px-1 rounded-lg bg-white border border-emerald-200 text-[11px] font-bold text-slate-700 hover:bg-emerald-100 transition">H2<br><span class="text-[9px] font-normal text-slate-500">Daily Veg</span></div>
+                                <div id="slot-H3" onclick="event.stopPropagation(); selectSlot('H', 'H3')" class="slot-box text-center py-1.5 px-1 rounded-lg bg-white border border-emerald-200 text-[11px] font-bold text-slate-700 hover:bg-emerald-100 transition">H3<br><span class="text-[9px] font-normal text-slate-500">Fruits</span></div>
+                                <div id="slot-H4" onclick="event.stopPropagation(); selectSlot('H', 'H4')" class="slot-box text-center py-1.5 px-1 rounded-lg bg-white border border-emerald-200 text-[11px] font-bold text-slate-700 hover:bg-emerald-100 transition">H4<br><span class="text-[9px] font-normal text-slate-500">Exotic</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Rack E: Dairy, Bread & Cold Drinks -->
+                        <div id="rack-E" onclick="selectRack('E')" 
+                            class="rack-unit cursor-pointer rounded-2xl border-2 border-sky-200 bg-sky-50/70 p-3.5 relative">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded-lg bg-sky-600 text-white font-display font-bold text-xs">RACK E</span>
+                                    <span class="font-bold text-sm text-sky-950">🥛 Dairy, Bread & Chiller</span>
+                                </div>
+                                <span class="text-[11px] font-semibold text-sky-700 bg-white px-2 py-0.5 rounded-md border border-sky-200">Cooler Zone</span>
+                            </div>
+                            <div class="grid grid-cols-4 gap-1.5">
+                                <div id="slot-E1" onclick="event.stopPropagation(); selectSlot('E', 'E1')" class="slot-box text-center py-1.5 px-1 rounded-lg bg-white border border-sky-200 text-[11px] font-bold text-slate-700 hover:bg-sky-100 transition">E1<br><span class="text-[9px] font-normal text-slate-500">Milk/Curd</span></div>
+                                <div id="slot-E2" onclick="event.stopPropagation(); selectSlot('E', 'E2')" class="slot-box text-center py-1.5 px-1 rounded-lg bg-white border border-sky-200 text-[11px] font-bold text-slate-700 hover:bg-sky-100 transition">E2<br><span class="text-[9px] font-normal text-slate-500">Paneer/Butter</span></div>
+                                <div id="slot-E3" onclick="event.stopPropagation(); selectSlot('E', 'E3')" class="slot-box text-center py-1.5 px-1 rounded-lg bg-white border border-sky-200 text-[11px] font-bold text-slate-700 hover:bg-sky-100 transition">E3<br><span class="text-[9px] font-normal text-slate-500">Bread/Buns</span></div>
+                                <div id="slot-E4" onclick="event.stopPropagation(); selectSlot('E', 'E4')" class="slot-box text-center py-1.5 px-1 rounded-lg bg-white border border-sky-200 text-[11px] font-bold text-slate-700 hover:bg-sky-100 transition">E4<br><span class="text-[9px] font-normal text-slate-500">Ice Cream</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CENTER AISLES: 2 Rows x 3 Racks (Racks A, B, C, D, F, G) -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-4 relative z-10">
+                        
+                        <!-- RACK A: Grains, Pulses & Atta -->
+                        <div id="rack-A" onclick="selectRack('A')" 
+                            class="rack-unit cursor-pointer rounded-2xl border-2 border-amber-200 bg-amber-50/60 p-3.5">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2 py-0.5 rounded-lg bg-amber-600 text-white font-display font-bold text-xs">RACK A</span>
+                                <span class="text-[11px] font-semibold text-amber-800">Aisle 1</span>
+                            </div>
+                            <h4 class="font-bold text-sm text-slate-900 mb-2">🌾 Atta, Rice & Dal</h4>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <div id="slot-A1" onclick="event.stopPropagation(); selectSlot('A', 'A1')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-700 hover:bg-amber-100 transition flex justify-between items-center">
+                                    <span>A1</span><span class="text-[10px] font-normal text-slate-500">Atta/Flour</span>
+                                </div>
+                                <div id="slot-A2" onclick="event.stopPropagation(); selectSlot('A', 'A2')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-700 hover:bg-amber-100 transition flex justify-between items-center">
+                                    <span>A2</span><span class="text-[10px] font-normal text-slate-500">Basmati Rice</span>
+                                </div>
+                                <div id="slot-A3" onclick="event.stopPropagation(); selectSlot('A', 'A3')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-700 hover:bg-amber-100 transition flex justify-between items-center">
+                                    <span>A3</span><span class="text-[10px] font-normal text-slate-500">Toor/Moong Dal</span>
+                                </div>
+                                <div id="slot-A4" onclick="event.stopPropagation(); selectSlot('A', 'A4')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-amber-200 text-xs font-bold text-slate-700 hover:bg-amber-100 transition flex justify-between items-center">
+                                    <span>A4</span><span class="text-[10px] font-normal text-slate-500">Sugar/Salt</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RACK B: Cooking Oils, Ghee & Spices -->
+                        <div id="rack-B" onclick="selectRack('B')" 
+                            class="rack-unit cursor-pointer rounded-2xl border-2 border-orange-200 bg-orange-50/60 p-3.5">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2 py-0.5 rounded-lg bg-orange-600 text-white font-display font-bold text-xs">RACK B</span>
+                                <span class="text-[11px] font-semibold text-orange-800">Aisle 2</span>
+                            </div>
+                            <h4 class="font-bold text-sm text-slate-900 mb-2">🫗 Oils, Ghee & Masala</h4>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <div id="slot-B1" onclick="event.stopPropagation(); selectSlot('B', 'B1')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-orange-200 text-xs font-bold text-slate-700 hover:bg-orange-100 transition flex justify-between items-center">
+                                    <span>B1</span><span class="text-[10px] font-normal text-slate-500">Cooking Oil</span>
+                                </div>
+                                <div id="slot-B2" onclick="event.stopPropagation(); selectSlot('B', 'B2')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-orange-200 text-xs font-bold text-slate-700 hover:bg-orange-100 transition flex justify-between items-center">
+                                    <span>B2</span><span class="text-[10px] font-normal text-slate-500">Desi Ghee</span>
+                                </div>
+                                <div id="slot-B3" onclick="event.stopPropagation(); selectSlot('B', 'B3')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-orange-200 text-xs font-bold text-slate-700 hover:bg-orange-100 transition flex justify-between items-center">
+                                    <span>B3</span><span class="text-[10px] font-normal text-slate-500">Spices/Masala</span>
+                                </div>
+                                <div id="slot-B4" onclick="event.stopPropagation(); selectSlot('B', 'B4')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-orange-200 text-xs font-bold text-slate-700 hover:bg-orange-100 transition flex justify-between items-center">
+                                    <span>B4</span><span class="text-[10px] font-normal text-slate-500">Sauces/Pickle</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RACK C: Snacks, Biscuits & Noodles -->
+                        <div id="rack-C" onclick="selectRack('C')" 
+                            class="rack-unit cursor-pointer rounded-2xl border-2 border-rose-200 bg-rose-50/60 p-3.5">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2 py-0.5 rounded-lg bg-rose-600 text-white font-display font-bold text-xs">RACK C</span>
+                                <span class="text-[11px] font-semibold text-rose-800">Aisle 3</span>
+                            </div>
+                            <h4 class="font-bold text-sm text-slate-900 mb-2">🍪 Biscuits, Maggi & Chips</h4>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <div id="slot-C1" onclick="event.stopPropagation(); selectSlot('C', 'C1')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-rose-200 text-xs font-bold text-slate-700 hover:bg-rose-100 transition flex justify-between items-center">
+                                    <span>C1</span><span class="text-[10px] font-normal text-slate-500">Biscuits</span>
+                                </div>
+                                <div id="slot-C2" onclick="event.stopPropagation(); selectSlot('C', 'C2')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-rose-200 text-xs font-bold text-slate-700 hover:bg-rose-100 transition flex justify-between items-center">
+                                    <span>C2</span><span class="text-[10px] font-normal text-slate-500">Maggi/Pasta</span>
+                                </div>
+                                <div id="slot-C3" onclick="event.stopPropagation(); selectSlot('C', 'C3')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-rose-200 text-xs font-bold text-slate-700 hover:bg-rose-100 transition flex justify-between items-center">
+                                    <span>C3</span><span class="text-[10px] font-normal text-slate-500">Chips/Namkeen</span>
+                                </div>
+                                <div id="slot-C4" onclick="event.stopPropagation(); selectSlot('C', 'C4')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-rose-200 text-xs font-bold text-slate-700 hover:bg-rose-100 transition flex justify-between items-center">
+                                    <span>C4</span><span class="text-[10px] font-normal text-slate-500">Chocolates</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RACK D: Tea, Coffee & Beverages -->
+                        <div id="rack-D" onclick="selectRack('D')" 
+                            class="rack-unit cursor-pointer rounded-2xl border-2 border-purple-200 bg-purple-50/60 p-3.5">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2 py-0.5 rounded-lg bg-purple-600 text-white font-display font-bold text-xs">RACK D</span>
+                                <span class="text-[11px] font-semibold text-purple-800">Aisle 4</span>
+                            </div>
+                            <h4 class="font-bold text-sm text-slate-900 mb-2">☕ Tea, Coffee & Drinks</h4>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <div id="slot-D1" onclick="event.stopPropagation(); selectSlot('D', 'D1')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-purple-200 text-xs font-bold text-slate-700 hover:bg-purple-100 transition flex justify-between items-center">
+                                    <span>D1</span><span class="text-[10px] font-normal text-slate-500">Chai Patti</span>
+                                </div>
+                                <div id="slot-D2" onclick="event.stopPropagation(); selectSlot('D', 'D2')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-purple-200 text-xs font-bold text-slate-700 hover:bg-purple-100 transition flex justify-between items-center">
+                                    <span>D2</span><span class="text-[10px] font-normal text-slate-500">Coffee/Bournvita</span>
+                                </div>
+                                <div id="slot-D3" onclick="event.stopPropagation(); selectSlot('D', 'D3')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-purple-200 text-xs font-bold text-slate-700 hover:bg-purple-100 transition flex justify-between items-center">
+                                    <span>D3</span><span class="text-[10px] font-normal text-slate-500">Juices/Soda</span>
+                                </div>
+                                <div id="slot-D4" onclick="event.stopPropagation(); selectSlot('D', 'D4')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-purple-200 text-xs font-bold text-slate-700 hover:bg-purple-100 transition flex justify-between items-center">
+                                    <span>D4</span><span class="text-[10px] font-normal text-slate-500">Oats/Cornflakes</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RACK F: Personal Care & Hygiene -->
+                        <div id="rack-F" onclick="selectRack('F')" 
+                            class="rack-unit cursor-pointer rounded-2xl border-2 border-teal-200 bg-teal-50/60 p-3.5">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2 py-0.5 rounded-lg bg-teal-600 text-white font-display font-bold text-xs">RACK F</span>
+                                <span class="text-[11px] font-semibold text-teal-800">Aisle 5</span>
+                            </div>
+                            <h4 class="font-bold text-sm text-slate-900 mb-2">🧴 Soap, Shampoo & Care</h4>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <div id="slot-F1" onclick="event.stopPropagation(); selectSlot('F', 'F1')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-teal-200 text-xs font-bold text-slate-700 hover:bg-teal-100 transition flex justify-between items-center">
+                                    <span>F1</span><span class="text-[10px] font-normal text-slate-500">Bath Soaps</span>
+                                </div>
+                                <div id="slot-F2" onclick="event.stopPropagation(); selectSlot('F', 'F2')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-teal-200 text-xs font-bold text-slate-700 hover:bg-teal-100 transition flex justify-between items-center">
+                                    <span>F2</span><span class="text-[10px] font-normal text-slate-500">Shampoo/Oil</span>
+                                </div>
+                                <div id="slot-F3" onclick="event.stopPropagation(); selectSlot('F', 'F3')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-teal-200 text-xs font-bold text-slate-700 hover:bg-teal-100 transition flex justify-between items-center">
+                                    <span>F3</span><span class="text-[10px] font-normal text-slate-500">Toothpaste</span>
+                                </div>
+                                <div id="slot-F4" onclick="event.stopPropagation(); selectSlot('F', 'F4')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-teal-200 text-xs font-bold text-slate-700 hover:bg-teal-100 transition flex justify-between items-center">
+                                    <span>F4</span><span class="text-[10px] font-normal text-slate-500">Facewash/Cream</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RACK G: Household & Cleaning -->
+                        <div id="rack-G" onclick="selectRack('G')" 
+                            class="rack-unit cursor-pointer rounded-2xl border-2 border-indigo-200 bg-indigo-50/60 p-3.5">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2 py-0.5 rounded-lg bg-indigo-600 text-white font-display font-bold text-xs">RACK G</span>
+                                <span class="text-[11px] font-semibold text-indigo-800">Aisle 6</span>
+                            </div>
+                            <h4 class="font-bold text-sm text-slate-900 mb-2">🧼 Detergent & Home Care</h4>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <div id="slot-G1" onclick="event.stopPropagation(); selectSlot('G', 'G1')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-slate-700 hover:bg-indigo-100 transition flex justify-between items-center">
+                                    <span>G1</span><span class="text-[10px] font-normal text-slate-500">Surf/Detergent</span>
+                                </div>
+                                <div id="slot-G2" onclick="event.stopPropagation(); selectSlot('G', 'G2')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-slate-700 hover:bg-indigo-100 transition flex justify-between items-center">
+                                    <span>G2</span><span class="text-[10px] font-normal text-slate-500">Dishwash/Vim</span>
+                                </div>
+                                <div id="slot-G3" onclick="event.stopPropagation(); selectSlot('G', 'G3')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-slate-700 hover:bg-indigo-100 transition flex justify-between items-center">
+                                    <span>G3</span><span class="text-[10px] font-normal text-slate-500">Floor/Harpic</span>
+                                </div>
+                                <div id="slot-G4" onclick="event.stopPropagation(); selectSlot('G', 'G4')" class="slot-box py-1.5 px-2 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-slate-700 hover:bg-indigo-100 transition flex justify-between items-center">
+                                    <span>G4</span><span class="text-[10px] font-normal text-slate-500">Tissues/Foil</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- BOTTOM FRONT ZONE: Entrance (Basket Pickup) & Billing Counters -->
+                    <div class="mt-6 pt-4 border-t-2 border-dashed border-slate-300 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center relative z-10">
+                        
+                        <!-- Billing & Checkout Counters (Left/Center 7 Cols) -->
+                        <div class="sm:col-span-7 bg-slate-100 border-2 border-slate-300 rounded-2xl p-3">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-display font-extrabold text-slate-700 uppercase tracking-wider">
+                                    <i class="fa-solid fa-cash-register text-emerald-600 mr-1.5"></i>Billing & Exit Counters
+                                </span>
+                                <span class="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Fast UPI / Card</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div class="bg-white border border-slate-200 rounded-xl p-2 text-center shadow-sm">
+                                    <div class="text-[11px] font-bold text-slate-800">Counter 1</div>
+                                    <div class="text-[9px] text-emerald-600 font-semibold">● Express (5 Items)</div>
+                                </div>
+                                <div class="bg-white border border-slate-200 rounded-xl p-2 text-center shadow-sm">
+                                    <div class="text-[11px] font-bold text-slate-800">Counter 2</div>
+                                    <div class="text-[9px] text-emerald-600 font-semibold">● Open</div>
+                                </div>
+                                <div class="bg-white border border-slate-200 rounded-xl p-2 text-center shadow-sm">
+                                    <div class="text-[11px] font-bold text-slate-800">Counter 3</div>
+                                    <div class="text-[9px] text-amber-600 font-semibold">● Trolley Lane</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Entrance & Small Basket Pickup Station (Right 5 Cols) -->
+                        <div id="entranceZone" class="sm:col-span-5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-3.5 shadow-lg shadow-emerald-600/20 border-2 border-emerald-400">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded uppercase">Start Here</span>
+                                        <span class="text-xs font-bold text-emerald-100">ENTRY GATE</span>
+                                    </div>
+                                    <h4 class="font-display font-extrabold text-base mt-1 flex items-center gap-2">
+                                        <i class="fa-solid fa-basket-shopping text-amber-300"></i> Pick Small Basket
+                                    </h4>
+                                    <p class="text-[11px] text-emerald-100 mt-0.5">Grab a basket & walk rack-to-rack</p>
+                                </div>
+                                <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center animate-bounce">
+                                    <i class="fa-solid fa-arrow-up text-lg"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- RIGHT 4 COLS: EXACT LOCATION CARD & RACK SHELF INSPECTOR -->
+            <div class="lg:col-span-4 space-y-5">
+                
+                <!-- 1. Highlighted Item Exact Location Card (Appears when an item is searched/selected) -->
+                <div id="activeItemCard" class="hidden bg-gradient-to-br from-amber-50 via-white to-orange-50 border-2 border-amber-400 rounded-3xl p-5 shadow-xl shadow-amber-500/10 transition-all">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500 text-white text-xs font-bold shadow-sm">
+                            <i class="fa-solid fa-location-crosshairs animate-spin"></i> Exact Item Located
+                        </span>
+                        <button onclick="clearSearch()" class="text-slate-400 hover:text-slate-600 text-sm">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <div class="mt-3 flex items-center gap-3.5">
+                        <div id="activeItemEmoji" class="w-14 h-14 rounded-2xl bg-white border border-amber-200 flex items-center justify-center text-3xl shadow-sm shrink-0">
+                            🌾
+                        </div>
+                        <div>
+                            <span id="activeItemBrand" class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Aashirvaad</span>
+                            <h3 id="activeItemName" class="font-display font-extrabold text-lg text-slate-900 leading-snug">Shudh Chakki Atta (5kg)</h3>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span id="activeItemPrice" class="font-bold text-emerald-700 text-base">₹245</span>
+                                <span id="activeItemHindi" class="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">गेहूं का आटा</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Exact Coordinates Box -->
+                    <div class="mt-4 bg-white rounded-2xl border border-amber-200 p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
+                            <span class="text-slate-500 font-medium"><i class="fa-solid fa-layer-group text-amber-500 mr-1.5"></i>Rack & Slot:</span>
+                            <span id="activeItemRackSlot" class="font-display font-extrabold text-sm text-red-600 bg-red-50 px-2.5 py-0.5 rounded-lg border border-red-200">
+                                RACK A &bull; Slot A1
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
+                            <span class="text-slate-500 font-medium"><i class="fa-solid fa-arrows-up-down text-amber-500 mr-1.5"></i>Shelf Height:</span>
+                            <span id="activeItemShelf" class="font-bold text-slate-800">Bottom Heavy-Duty Shelf</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-slate-500 font-medium"><i class="fa-solid fa-shoe-prints text-emerald-600 mr-1.5"></i>Direction:</span>
+                            <span id="activeItemDirection" class="font-semibold text-emerald-700 text-right">Entry se seedha Aisle 1 mein</span>
+                        </div>
+                    </div>
+
+                    <!-- Add to Basket Action -->
+                    <button id="activeItemAddBtn" onclick="addCurrentItemToBasket()" 
+                        class="mt-4 w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-basket-shopping"></i> Pick & Add to My Basket
+                    </button>
+                </div>
+
+                <!-- 2. Rack & Shelf Product Explorer Panel -->
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-lg shadow-slate-200/50 overflow-hidden">
+                    <div class="bg-slate-50 border-b border-slate-200 px-5 py-4 flex items-center justify-between">
+                        <div>
+                            <span id="inspectorBadge" class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600">RACK EXPLORER</span>
+                            <h3 id="inspectorTitle" class="font-display font-bold text-base text-slate-900">All Store Items (72)</h3>
+                        </div>
+                        <button onclick="resetRackFilter()" id="showAllRacksBtn" class="hidden text-xs font-semibold text-emerald-600 hover:text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                            Show All
+                        </button>
+                    </div>
+
+                    <!-- Slot Filter Tabs inside Inspector -->
+                    <div id="inspectorSlotTabs" class="hidden px-4 py-2.5 bg-slate-100/70 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto">
+                        <!-- Dynamic slot filter buttons -->
+                    </div>
+
+                    <!-- List of Groceries in Selected Rack/Slot -->
+                    <div id="rackItemsList" class="p-4 space-y-2.5 max-h-[460px] overflow-y-auto">
+                        <!-- Grocery cards injected by JS -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Slide-over Shopping Basket Drawer -->
+    <div id="basketDrawerOverlay" onclick="toggleBasketDrawer()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden transition-opacity"></div>
+    <aside id="basketDrawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="px-6 py-4 bg-emerald-700 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-basket-shopping text-amber-300 text-xl"></i>
+                <div>
+                    <h3 class="font-display font-bold text-lg">Your Shopping Basket</h3>
+                    <p class="text-xs text-emerald-100">Ready for self-checkout counter</p>
+                </div>
+            </div>
+            <button onclick="toggleBasketDrawer()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div id="basketItemsContainer" class="flex-1 p-5 overflow-y-auto space-y-3">
+            <!-- Basket items injected here -->
+        </div>
+
+        <div class="p-5 border-t border-slate-200 bg-slate-50">
+            <div class="flex items-center justify-between text-sm mb-1">
+                <span class="text-slate-500">Total Items Picked:</span>
+                <span id="basketTotalQty" class="font-bold text-slate-800">0 items</span>
+            </div>
+            <div class="flex items-center justify-between text-lg font-display font-extrabold text-slate-900 mb-4">
+                <span>Estimated Bill:</span>
+                <span id="basketTotalAmount" class="text-emerald-700">₹0</span>
+            </div>
+            <button onclick="checkoutBasket()" id="checkoutBtn" disabled
+                class="w-full py-3.5 rounded-xl bg-emerald-600 disabled:bg-slate-300 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-receipt"></i> Proceed to Billing Counter
+            </button>
+        </div>
+    </aside>
+
+    <!-- Toast Notification Banner (Custom non-alert feedback) -->
+    <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-4">
+        <div class="bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toastMessage">Item added to your basket!</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. RICH DUMMY SUPERMARKET GROCERY DATASET (72 ITEMS)
+        // ==========================================
+        const RACK_INFO = {
+            'A': { name: 'Atta, Rice & Dal', aisle: 'Aisle 1 (Left)', direction: 'Entrance se seedha left side Aisle 1 mein' },
+            'B': { name: 'Cooking Oils, Ghee & Masala', aisle: 'Aisle 2 (Center)', direction: 'Entrance se seedha beech wale Aisle 2 mein' },
+            'C': { name: 'Biscuits, Maggi & Snacks', aisle: 'Aisle 3 (Right)', direction: 'Entrance ke just upar Aisle 3 mein' },
+            'D': { name: 'Tea, Coffee & Beverages', aisle: 'Aisle 4 (Mid-Left)', direction: 'Aisle 1 ke peeche Aisle 4 mein' },
+            'E': { name: 'Dairy, Bread & Chiller', aisle: 'North-Right Cooler', direction: 'Store ke peeche right side fridge zone mein' },
+            'F': { name: 'Personal Care & Hygiene', aisle: 'Aisle 5 (Mid-Center)', direction: 'Aisle 2 ke peeche Aisle 5 mein' },
+            'G': { name: 'Household & Cleaning', aisle: 'Aisle 6 (Mid-Right)', direction: 'Aisle 3 ke peeche Aisle 6 mein' },
+            'H': { name: 'Fresh Fruits & Vegetables', aisle: 'North-Left Fresh Zone', direction: 'Store ke peeche left side fresh counters par' }
+        };
+
+        const GROCERY_ITEMS = [
+            // RACK A: Grains, Pulses, Atta, Sugar
+            { id: 1, name: "Shudh Chakki Atta (5 kg)", hindi: "गेहूं का आटा", brand: "Aashirvaad", price: 245, rack: "A", slot: "A1", shelf: "Shelf 1 (Bottom Heavy)", emoji: "🌾" },
+            { id: 2, name: "MP Sharbati Atta (10 kg)", hindi: "शरबती आटा", brand: "Pillsbury", price: 460, rack: "A", slot: "A1", shelf: "Shelf 1 (Bottom Heavy)", emoji: "🌾" },
+            { id: 3, name: "Fine Besan / Gram Flour (1 kg)", hindi: "बेसन", brand: "Fortune", price: 95, rack: "A", slot: "A1", shelf: "Shelf 2 (Eye Level)", emoji: "🟡" },
+            { id: 4, name: "Sooji / Rava (500 g)", hindi: "सूजी / रवा", brand: "Rajdhani", price: 38, rack: "A", slot: "A1", shelf: "Shelf 3 (Top Shelf)", emoji: "🥣" },
+            { id: 5, name: "Royal Basmati Rice (5 kg)", hindi: "बासमती चावल", brand: "India Gate", price: 540, rack: "A", slot: "A2", shelf: "Shelf 1 (Bottom Heavy)", emoji: "🍚" },
+            { id: 6, name: "Rozana Dubar Basmati Rice (1 kg)", hindi: "चावल", brand: "Daawat", price: 115, rack: "A", slot: "A2", shelf: "Shelf 2 (Eye Level)", emoji: "🍚" },
+            { id: 7, name: "Thick Poha / Flattened Rice (1 kg)", hindi: "पोहा", brand: "Tata Sampann", price: 68, rack: "A", slot: "A2", shelf: "Shelf 3 (Top Shelf)", emoji: "🥡" },
+            { id: 8, name: "Unpolished Toor / Arhar Dal (1 kg)", hindi: "अरहर की दाल", brand: "Tata Sampann", price: 165, rack: "A", slot: "A3", shelf: "Shelf 2 (Eye Level)", emoji: "🍲" },
+            { id: 9, name: "Yellow Moong Dal (1 kg)", hindi: "मूंग दाल", brand: "Organic Tattva", price: 145, rack: "A", slot: "A3", shelf: "Shelf 2 (Eye Level)", emoji: "🍲" },
+            { id: 10, name: "Kabuli Chana / Chickpeas (1 kg)", hindi: "काबुली चना", brand: "Vedaka", price: 135, rack: "A", slot: "A3", shelf: "Shelf 3 (Top Shelf)", emoji: "🫘" },
+            { id: 11, name: "Sulphurless White Sugar (5 kg)", hindi: "चीनी / शक्कर", brand: "Madhur", price: 235, rack: "A", slot: "A4", shelf: "Shelf 1 (Bottom Heavy)", emoji: "🧊" },
+            { id: 12, name: "Iodized Crystal Salt (1 kg)", hindi: "नमक", brand: "Tata Salt", price: 28, rack: "A", slot: "A4", shelf: "Shelf 2 (Eye Level)", emoji: "🧂" },
+
+            // RACK B: Oils, Ghee, Spices, Sauces
+            { id: 13, name: "Kachi Ghani Mustard Oil (1 L)", hindi: "सरसों का तेल", brand: "Fortune", price: 158, rack: "B", slot: "B1", shelf: "Shelf 2 (Eye Level)", emoji: "🫗" },
+            { id: 14, name: "Sunlite Refined Sunflower Oil (1 L)", hindi: "रिफाइंड तेल", brand: "Fortune", price: 132, rack: "B", slot: "B1", shelf: "Shelf 2 (Eye Level)", emoji: "🌻" },
+            { id: 15, name: "Extra Virgin Olive Oil (500 ml)", hindi: "जैतून का तेल", brand: "Borges", price: 620, rack: "B", slot: "B1", shelf: "Shelf 3 (Top Shelf)", emoji: "🫒" },
+            { id: 16, name: "Pure Cow Desi Ghee (1 L Jar)", hindi: "देसी घी", brand: "Amul", price: 635, rack: "B", slot: "B2", shelf: "Shelf 2 (Eye Level)", emoji: "🧈" },
+            { id: 17, name: "A2 Bilona Cow Ghee (500 ml)", hindi: "गाय का घी", brand: "Patanjali", price: 340, rack: "B", slot: "B2", shelf: "Shelf 2 (Eye Level)", emoji: "🍯" },
+            { id: 18, name: "Kashmiri Mirch Powder (100 g)", hindi: "लाल मिर्च पाउडर", brand: "Everest", price: 88, rack: "B", slot: "B3", shelf: "Shelf 2 (Eye Level)", emoji: "🌶️" },
+            { id: 19, name: "Salem Haldi / Turmeric Powder (200 g)", hindi: "हल्दी पाउडर", brand: "Tata Sampann", price: 64, rack: "B", slot: "B3", shelf: "Shelf 2 (Eye Level)", emoji: "✨" },
+            { id: 20, name: "Garam Masala Box (100 g)", hindi: "गरम मसाला", brand: "MDH", price: 82, rack: "B", slot: "B3", shelf: "Shelf 3 (Top Shelf)", emoji: "🌿" },
+            { id: 21, name: "Fresh Tomato Ketchup (950 g)", hindi: "टोमेटो सॉस", brand: "Kissan", price: 125, rack: "B", slot: "B4", shelf: "Shelf 2 (Eye Level)", emoji: "🍅" },
+            { id: 22, name: "Mixed Mango Pickle / Achar (500 g)", hindi: "आम का अचार", brand: "Mother's Recipe", price: 110, rack: "B", slot: "B4", shelf: "Shelf 1 (Bottom Shelf)", emoji: "🥭" },
+
+            // RACK C: Snacks, Biscuits, Maggi, Chocolates
+            { id: 23, name: "Parle-G Gold Biscuits (Family Pack)", hindi: "बिस्किट", brand: "Parle", price: 75, rack: "C", slot: "C1", shelf: "Shelf 2 (Eye Level)", emoji: "🍪" },
+            { id: 24, name: "Good Day Cashew Cookies (600 g)", hindi: "काजू बिस्किट", brand: "Britannia", price: 115, rack: "C", slot: "C1", shelf: "Shelf 2 (Eye Level)", emoji: "🍪" },
+            { id: 25, name: "Dark Fantasy Choco Fills (300 g)", hindi: "चॉकलेट बिस्किट", brand: "Sunfeast", price: 140, rack: "C", slot: "C1", shelf: "Shelf 3 (Top Shelf)", emoji: "🍩" },
+            { id: 26, name: "2-Minute Masala Noodles (6-Pack)", hindi: "मैगी नूडल्स", brand: "Maggi", price: 84, rack: "C", slot: "C2", shelf: "Shelf 2 (Eye Level)", emoji: "🍜" },
+            { id: 27, name: "Yippee Magic Masala Noodles (4-Pack)", hindi: "नूडल्स", brand: "Sunfeast", price: 56, rack: "C", slot: "C2", shelf: "Shelf 2 (Eye Level)", emoji: "🍜" },
+            { id: 28, name: "Penne Rigate Durum Wheat Pasta (500 g)", hindi: "पास्ता", brand: "Disano", price: 99, rack: "C", slot: "C2", shelf: "Shelf 3 (Top Shelf)", emoji: "🍝" },
+            { id: 29, name: "Aloo Bhujia Sev (1 kg)", hindi: "आलू भुजिया नमकीन", brand: "Haldiram's", price: 215, rack: "C", slot: "C3", shelf: "Shelf 2 (Eye Level)", emoji: "🥨" },
+            { id: 30, name: "Magic Masala Potato Chips (Large)", hindi: "आलू चिप्स", brand: "Lay's", price: 50, rack: "C", slot: "C3", shelf: "Shelf 3 (Top Shelf)", emoji: "🥔" },
+            { id: 31, name: "Dairy Milk Silk Chocolate (150 g)", hindi: "चॉकलेट", brand: "Cadbury", price: 175, rack: "C", slot: "C4", shelf: "Shelf 2 (Eye Level)", emoji: "🍫" },
+
+            // RACK D: Beverages, Tea, Coffee, Breakfast
+            { id: 32, name: "Premium Assam Tea / Chai (1 kg)", hindi: "चाय पत्ती", brand: "Tata Tea Gold", price: 560, rack: "D", slot: "D1", shelf: "Shelf 2 (Eye Level)", emoji: "☕" },
+            { id: 33, name: "Brooke Bond Red Label Tea (500 g)", hindi: "चाय पत्ती", brand: "Red Label", price: 265, rack: "D", slot: "D1", shelf: "Shelf 2 (Eye Level)", emoji: "☕" },
+            { id: 34, name: "Classic Instant Coffee Jar (200 g)", hindi: "कॉफी", brand: "Nescafe", price: 345, rack: "D", slot: "D2", shelf: "Shelf 2 (Eye Level)", emoji: "🤎" },
+            { id: 35, name: "Bournvita Health Drink (750 g)", hindi: "बॉर्नविटा", brand: "Cadbury", price: 310, rack: "D", slot: "D2", shelf: "Shelf 1 (Bottom Shelf)", emoji: "🥤" },
+            { id: 36, name: "Real Mixed Fruit Juice (1 L)", hindi: "फ्रूट जूस", brand: "Dabur Real", price: 115, rack: "D", slot: "D3", shelf: "Shelf 2 (Eye Level)", emoji: "🧃" },
+            { id: 37, name: "Coca-Cola Soft Drink (2.25 L)", hindi: "कोल्ड ड्रिंक", brand: "Coca-Cola", price: 95, rack: "D", slot: "D3", shelf: "Shelf 1 (Bottom Heavy)", emoji: "🥤" },
+            { id: 38, name: "Rolled Oats for Breakfast (1 kg)", hindi: "ओट्स", brand: "Quaker", price: 185, rack: "D", slot: "D4", shelf: "Shelf 2 (Eye Level)", emoji: "🥣" },
+            { id: 39, name: "Kellogg's Corn Flakes Original (875 g)", hindi: "कॉर्न फ्लेक्स", brand: "Kellogg's", price: 295, rack: "D", slot: "D4", shelf: "Shelf 3 (Top Shelf)", emoji: "🌽" },
+
+            // RACK E: Dairy, Bread & Chiller
+            { id: 40, name: "Taaza Homogenised Toned Milk (1 L)", hindi: "दूध", brand: "Amul", price: 72, rack: "E", slot: "E1", shelf: "Chiller Shelf 2", emoji: "🥛" },
+            { id: 41, name: "Masti Dahi / Fresh Curd Cup (400 g)", hindi: "दही", brand: "Amul", price: 35, rack: "E", slot: "E1", shelf: "Chiller Shelf 2", emoji: "🥣" },
+            { id: 42, name: "Fresh Malai Paneer Block (200 g)", hindi: "पनीर", brand: "Mother Dairy", price: 92, rack: "E", slot: "E2", shelf: "Chiller Shelf 2", emoji: "🧀" },
+            { id: 43, name: "Pasteurised Table Butter (500 g)", hindi: "मक्खन / बटर", brand: "Amul", price: 275, rack: "E", slot: "E2", shelf: "Chiller Shelf 3", emoji: "🧈" },
+            { id: 44, name: "100% Whole Wheat Brown Bread", hindi: "ब्राउन ब्रेड", brand: "Britannia", price: 50, rack: "E", slot: "E3", shelf: "Bakery Rack Top", emoji: "🍞" },
+            { id: 45, name: "Pav Buns (Pack of 6)", hindi: "पाव ब्रेड", brand: "Harvest Gold", price: 35, rack: "E", slot: "E3", shelf: "Bakery Rack Mid", emoji: "🍔" },
+            { id: 46, name: "Belgian Chocolate Ice Cream Tub (750 ml)", hindi: "आइसक्रीम", brand: "Kwality Wall's", price: 240, rack: "E", slot: "E4", shelf: "Deep Freezer", emoji: "🍨" },
+
+            // RACK F: Personal Care & Hygiene
+            { id: 47, name: "Dove Cream Beauty Bathing Bar (Pack of 4)", hindi: "नहाने का साबुन", brand: "Dove", price: 230, rack: "F", slot: "F1", shelf: "Shelf 2 (Eye Level)", emoji: "🧼" },
+            { id: 48, name: "Dettol Original Germ Protection Soap (4x125g)", hindi: "डेटॉल साबुन", brand: "Dettol", price: 168, rack: "F", slot: "F1", shelf: "Shelf 2 (Eye Level)", emoji: "🧼" },
+            { id: 49, name: "Anti-Dandruff Cool Menthol Shampoo (650 ml)", hindi: "शैम्पू", brand: "Head & Shoulders", price: 440, rack: "F", slot: "F2", shelf: "Shelf 2 (Eye Level)", emoji: "🧴" },
+            { id: 50, name: "Pure Coconut Hair Oil (500 ml)", hindi: "नारियल तेल", brand: "Parachute", price: 195, rack: "F", slot: "F2", shelf: "Shelf 1 (Bottom Shelf)", emoji: "🥥" },
+            { id: 51, name: "Strong Teeth Anticavity Toothpaste (300 g)", hindi: "टूथपेस्ट", brand: "Colgate", price: 145, rack: "F", slot: "F3", shelf: "Shelf 2 (Eye Level)", emoji: "🪥" },
+            { id: 52, name: "Red Gel Freshness Toothpaste (150 g)", hindi: "टूथपेस्ट", brand: "Close-Up", price: 95, rack: "F", slot: "F3", shelf: "Shelf 2 (Eye Level)", emoji: "🪥" },
+            { id: 53, name: "Purifying Neem Face Wash (150 ml)", hindi: "फेस वॉश", brand: "Himalaya", price: 165, rack: "F", slot: "F4", shelf: "Shelf 3 (Top Shelf)", emoji: "✨" },
+            { id: 54, name: "Cocoa Glow Body Lotion (400 ml)", hindi: "बॉडी लोशन", brand: "Vaseline", price: 285, rack: "F", slot: "F4", shelf: "Shelf 2 (Eye Level)", emoji: "🧴" },
+
+            // RACK G: Household & Cleaning
+            { id: 55, name: "Matic Front Load Liquid Detergent (2 L)", hindi: "कपड़े धोने का लिक्विड", brand: "Surf Excel", price: 390, rack: "G", slot: "G1", shelf: "Shelf 1 (Bottom Heavy)", emoji: "🧺" },
+            { id: 56, name: "Ariel Complete Washing Powder (2 kg)", hindi: "सर्फ / डिटर्जेंट", brand: "Ariel", price: 365, rack: "G", slot: "G1", shelf: "Shelf 1 (Bottom Heavy)", emoji: "🫧" },
+            { id: 57, name: "Lemon Dishwash Gel Bottle (750 ml)", hindi: "बर्तन धोने का जेल", brand: "Vim", price: 155, rack: "G", slot: "G2", shelf: "Shelf 2 (Eye Level)", emoji: "🍋" },
+            { id: 58, name: "Scotch-Brite Scrub Pad (Pack of 3)", hindi: "जूना / स्क्रब", brand: "Scotch-Brite", price: 45, rack: "G", slot: "G2", shelf: "Shelf 3 (Top Shelf)", emoji: "🧽" },
+            { id: 59, name: "Disinfectant Floor Cleaner Citrus (2 L)", hindi: "फिनाइल / फ्लोर क्लीनर", brand: "Lizol", price: 340, rack: "G", slot: "G3", shelf: "Shelf 1 (Bottom Heavy)", emoji: "🧹" },
+            { id: 60, name: "Power Plus Toilet Cleaner (1 L)", hindi: "हार्पिक", brand: "Harpic", price: 188, rack: "G", slot: "G3", shelf: "Shelf 2 (Eye Level)", emoji: "🚽" },
+            { id: 61, name: "Soft Facial Tissue Box (200 Pulls)", hindi: "टिश्यू पेपर", brand: "Origami", price: 85, rack: "G", slot: "G4", shelf: "Shelf 3 (Top Shelf)", emoji: "🧻" },
+            { id: 62, name: "Aluminium Kitchen Foil Roll (18 m)", hindi: "एल्युमिनियम फॉयल", brand: "Freshwrapp", price: 110, rack: "G", slot: "G4", shelf: "Shelf 2 (Eye Level)", emoji: "🌯" },
+
+            // RACK H: Fresh Fruits & Vegetables
+            { id: 63, name: "Fresh Baby Spinach / Palak (250 g)", hindi: "पालक", brand: "Farm Fresh", price: 25, rack: "H", slot: "H1", shelf: "Misted Veg Tray 1", emoji: "🥬" },
+            { id: 64, name: "Green Coriander / Dhaniya Bunch", hindi: "हरा धनिया", brand: "Farm Fresh", price: 15, rack: "H", slot: "H1", shelf: "Misted Veg Tray 2", emoji: "🌿" },
+            { id: 65, name: "Red Onions / Pyaz (2 kg Pack)", hindi: "प्याज", brand: "Farm Fresh", price: 70, rack: "H", slot: "H2", shelf: "Bottom Crate 1", emoji: "🧅" },
+            { id: 66, name: "Agra Potatoes / Aloo (2 kg Pack)", hindi: "आलू", brand: "Farm Fresh", price: 55, rack: "H", slot: "H2", shelf: "Bottom Crate 2", emoji: "🥔" },
+            { id: 67, name: "Hybrid Red Tomatoes / Tamatar (1 kg)", hindi: "टमाटर", brand: "Farm Fresh", price: 42, rack: "H", slot: "H2", shelf: "Mid Basket", emoji: "🍅" },
+            { id: 68, name: "Robusta Bananas / Kela (1 Dozen)", hindi: "केला", brand: "Farm Fresh", price: 60, rack: "H", slot: "H3", shelf: "Fruit Display Stand", emoji: "🍌" },
+            { id: 69, name: "Royal Gala Shimla Apples (1 kg)", hindi: "सेब", brand: "Himachal Fresh", price: 180, rack: "H", slot: "H3", shelf: "Fruit Display Stand", emoji: "🍎" },
+            { id: 70, name: "Alphonso / Safeda Mangoes (1 kg)", hindi: "आम", brand: "Seasonal Best", price: 140, rack: "H", slot: "H3", shelf: "Fruit Display Stand", emoji: "🥭" },
+            { id: 71, name: "Fresh Broccoli Head (1 pc)", hindi: "ब्रोकली", brand: "Hydroponic", price: 65, rack: "H", slot: "H4", shelf: "Chilled Exotic Tray", emoji: "🥦" },
+            { id: 72, name: "Button Mushrooms Pack (200 g)", hindi: "मशरूम", brand: "Farm Fresh", price: 52, rack: "H", slot: "H4", shelf: "Chilled Exotic Tray", emoji: "🍄" }
+        ];
+
+        // ==========================================
+        // 2. APPLICATION STATE & DOM REFERENCES
+        // ==========================================
+        let selectedRack = null;
+        let selectedSlot = null;
+        let activeItem = null;
+        let basket = []; // { item, qty }
+
+        const searchInput = document.getElementById('productSearchInput');
+        const searchDropdown = document.getElementById('searchDropdown');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const rackItemsList = document.getElementById('rackItemsList');
+
+        // ==========================================
+        // 3. SEARCH & LIVE AUTO-COMPLETE LOGIC
+        // ==========================================
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim().toLowerCase();
+            if (query.length > 0) {
+                clearSearchBtn.classList.remove('hidden');
+                const matches = GROCERY_ITEMS.filter(item => 
+                    item.name.toLowerCase().includes(query) ||
+                    item.brand.toLowerCase().includes(query) ||
+                    item.hindi.toLowerCase().includes(query) ||
+                    item.rack.toLowerCase() === query ||
+                    item.slot.toLowerCase() === query
+                );
+                renderSearchDropdown(matches, query);
+            } else {
+                clearSearchBtn.classList.add('hidden');
+                searchDropdown.classList.add('hidden');
+            }
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) {
+                searchDropdown.classList.add('hidden');
+            }
+        });
+
+        function renderSearchDropdown(matches, query) {
+            searchDropdown.classList.remove('hidden');
+            if (matches.length === 0) {
+                searchDropdown.innerHTML = `
+                    <div class="p-5 text-center text-slate-500 text-sm">
+                        <i class="fa-regular fa-face-frown text-xl mb-1 text-slate-400 block"></i>
+                        "<strong>${escapeHtml(query)}</strong>" nahi mila. Try "Atta", "Oil", "Maggi", "Milk", ya "Soap".
+                    </div>`;
+                return;
+            }
+
+            searchDropdown.innerHTML = matches.slice(0, 12).map(item => `
+                <div onclick="locateProduct(${item.id})" 
+                    class="p-3 hover:bg-emerald-50/90 cursor-pointer flex items-center justify-between gap-3 transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-xl shrink-0">${item.emoji}</span>
+                        <div class="truncate">
+                            <div class="font-bold text-sm text-slate-900 truncate">${item.name}</div>
+                            <div class="text-xs text-slate-500 flex items-center gap-2">
+                                <span>${item.brand}</span>
+                                <span>&bull;</span>
+                                <span class="text-slate-600">${item.hindi}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-bold text-xs text-emerald-700">₹${item.price}</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-display font-extrabold text-xs border border-amber-300">
+                            Rack ${item.rack} (${item.slot})
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function quickSearch(keyword) {
+            searchInput.value = keyword;
+            searchInput.dispatchEvent(new Event('input'));
+            searchInput.focus();
+        }
+
+        function clearSearch() {
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            searchDropdown.classList.add('hidden');
+            activeItem = null;
+            document.getElementById('activeItemCard').classList.add('hidden');
+            clearFloorHighlights();
+            resetRackFilter();
+        }
+
+        // ==========================================
+        // 4. PRODUCT LOCATOR & FLOOR PLAN HIGHLIGHTING
+        // ==========================================
+        function locateProduct(itemId) {
+            const item = GROCERY_ITEMS.find(i => i.id === itemId);
+            if (!item) return;
+
+            activeItem = item;
+            searchDropdown.classList.add('hidden');
+            searchInput.value = item.name;
+            clearSearchBtn.classList.remove('hidden');
+
+            // 1. Highlight the Rack and Exact Slot on the Floor Map
+            highlightRackAndSlot(item.rack, item.slot);
+
+            // 2. Populate & Reveal the Exact Location Card
+            const card = document.getElementById('activeItemCard');
+            document.getElementById('activeItemEmoji').textContent = item.emoji;
+            document.getElementById('activeItemBrand').textContent = item.brand;
+            document.getElementById('activeItemName').textContent = item.name;
+            document.getElementById('activeItemPrice').textContent = `₹${item.price}`;
+            document.getElementById('activeItemHindi').textContent = item.hindi;
+            document.getElementById('activeItemRackSlot').textContent = `RACK ${item.rack} • Slot ${item.slot}`;
+            document.getElementById('activeItemShelf').textContent = item.shelf;
+            document.getElementById('activeItemDirection').textContent = RACK_INFO[item.rack].direction;
+            
+            card.classList.remove('hidden');
+
+            // 3. Filter Rack Explorer to show this rack's items too
+            selectRack(item.rack, item.slot, false);
+
+            // 4. Smooth scroll to store floor map on mobile screens
+            if (window.innerWidth < 1024) {
+                document.getElementById('storeFloorContainer').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            showToast(`Located in Rack ${item.rack} (${item.slot}) - ${item.shelf}`, 'location');
+        }
+
+        function clearFloorHighlights() {
+            document.querySelectorAll('.rack-unit').forEach(el => el.classList.remove('rack-highlighted'));
+            document.querySelectorAll('.slot-box').forEach(el => el.classList.remove('slot-active'));
+            document.getElementById('guidePath').classList.add('hidden');
+            document.getElementById('pathStartDot').classList.add('hidden');
+        }
+
+        function highlightRackAndSlot(rackId, slotId = null) {
+            clearFloorHighlights();
+
+            const rackEl = document.getElementById(`rack-${rackId}`);
+            if (rackEl) {
+                rackEl.classList.add('rack-highlighted');
+                drawWalkingPathToRack(rackEl);
+            }
+
+            if (slotId) {
+                const slotEl = document.getElementById(`slot-${slotId}`);
+                if (slotEl) {
+                    slotEl.classList.add('slot-active');
+                }
+            }
+        }
+
+        // Draws an animated dotted walking path from Entrance Gate to the target Rack
+        function drawWalkingPathToRack(targetRackEl) {
+            const container = document.getElementById('storeFloorContainer');
+            const entranceEl = document.getElementById('entranceZone');
+            const pathEl = document.getElementById('guidePath');
+            const dotEl = document.getElementById('pathStartDot');
+
+            if (!container || !entranceEl || !targetRackEl) return;
+
+            const cRect = container.getBoundingClientRect();
+            const eRect = entranceEl.getBoundingClientRect();
+            const tRect = targetRackEl.getBoundingClientRect();
+
+            // Start point: Top-center of Entrance Zone
+            const startX = (eRect.left - cRect.left) + (eRect.width * 0.45);
+            const startY = (eRect.top - cRect.top) + 6;
+
+            // End point: Bottom-center of Target Rack
+            const endX = (tRect.left - cRect.left) + (tRect.width / 2);
+            const endY = (tRect.top - cRect.top) + tRect.height - 4;
+
+            // Create a smooth L-shaped aisle walkway path
+            const midY = startY - 26;
+            const d = `M ${startX} ${startY} L ${startX} ${midY} L ${endX} ${midY} L ${endX} ${endY}`;
+
+            pathEl.setAttribute('d', d);
+            pathEl.classList.remove('hidden');
+
+            dotEl.setAttribute('cx', startX);
+            dotEl.setAttribute('cy', startY);
+            dotEl.classList.remove('hidden');
+        }
+
+        // Redraw walking path on window resize so alignment stays crisp
+        window.addEventListener('resize', () => {
+            if (selectedRack) {
+                const rackEl = document.getElementById(`rack-${selectedRack}`);
+                if (rackEl && rackEl.classList.contains('rack-highlighted')) {
+                    drawWalkingPathToRack(rackEl);
+                }
+            }
+        });
+
+        // ==========================================
+        // 5. RACK & SLOT INSPECTOR PANEL
+        // ==========================================
+        function selectRack(rackId, slotId = null, shouldHighlight = true) {
+            selectedRack = rackId;
+            selectedSlot = slotId;
+
+            if (shouldHighlight) {
+                highlightRackAndSlot(rackId, slotId);
+            }
+
+            const info = RACK_INFO[rackId];
+            document.getElementById('inspectorBadge').textContent = `RACK ${rackId} • ${info.aisle}`;
+            document.getElementById('inspectorTitle').textContent = info.name;
+            document.getElementById('showAllRacksBtn').classList.remove('hidden');
+
+            // Render slot tabs for this rack (e.g., All, A1, A2, A3, A4)
+            const slots = [`${rackId}1`, `${rackId}2`, `${rackId}3`, `${rackId}4`];
+            const tabsEl = document.getElementById('inspectorSlotTabs');
+            tabsEl.classList.remove('hidden');
+            tabsEl.innerHTML = `
+                <button onclick="selectRack('${rackId}', null)" 
+                    class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${!slotId ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-200'}">
+                    All Slots
+                </button>
+                ${slots.map(s => `
+                    <button onclick="selectSlot('${rackId}', '${s}')" 
+                        class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${slotId === s ? 'bg-red-500 text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-200'}">
+                        Slot ${s}
+                    </button>
+                `).join('')}
+            `;
+
+            const filteredItems = GROCERY_ITEMS.filter(item => 
+                item.rack === rackId && (!slotId || item.slot === slotId)
+            );
+            renderRackItemsList(filteredItems);
+        }
+
+        function selectSlot(rackId, slotId) {
+            selectRack(rackId, slotId, true);
+        }
+
+        function resetRackFilter() {
+            selectedRack = null;
+            selectedSlot = null;
+            clearFloorHighlights();
+            document.getElementById('inspectorBadge').textContent = 'RACK EXPLORER';
+            document.getElementById('inspectorTitle').textContent = `All Store Items (${GROCERY_ITEMS.length})`;
+            document.getElementById('showAllRacksBtn').classList.add('hidden');
+            document.getElementById('inspectorSlotTabs').classList.add('hidden');
+            renderRackItemsList(GROCERY_ITEMS);
+        }
+
+        function renderRackItemsList(items) {
+            if (items.length === 0) {
+                rackItemsList.innerHTML = `<p class="text-center text-sm text-slate-500 py-8">No items in this slot.</p>`;
+                return;
+            }
+
+            rackItemsList.innerHTML = items.map(item => {
+                const isHighlighted = activeItem && activeItem.id === item.id;
+                return `
+                <div class="p-3 rounded-2xl border ${isHighlighted ? 'border-amber-400 bg-amber-50/80 ring-2 ring-amber-300/50' : 'border-slate-200/90 bg-slate-50/50 hover:bg-white'} transition flex items-center justify-between gap-2.5 group">
+                    <div onclick="locateProduct(${item.id})" class="flex items-center gap-3 min-w-0 cursor-pointer flex-1">
+                        <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-xl shrink-0 shadow-2xs group-hover:scale-105 transition">
+                            ${item.emoji}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">${item.slot}</span>
+                                <span class="text-[11px] font-semibold text-slate-400 truncate">${item.brand}</span>
+                            </div>
+                            <h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate mt-0.5">${item.name}</h4>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span class="font-extrabold text-xs text-emerald-700">₹${item.price}</span>
+                                <span class="text-[10px] text-slate-500 truncate">&bull; ${item.shelf}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="addToBasket(${item.id})" title="Add to Shopping Basket"
+                        class="w-9 h-9 rounded-xl bg-emerald-100 hover:bg-emerald-600 text-emerald-700 hover:text-white flex items-center justify-center transition shrink-0 active:scale-90">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+        // ==========================================
+        // 6. SHOPPING BASKET & SELF-CHECKOUT LOGIC
+        // ==========================================
+        function addCurrentItemToBasket() {
+            if (activeItem) {
+                addToBasket(activeItem.id);
+            }
+        }
+
+        function addToBasket(itemId) {
+            const item = GROCERY_ITEMS.find(i => i.id === itemId);
+            if (!item) return;
+
+            const existing = basket.find(entry => entry.item.id === itemId);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                basket.push({ item, qty: 1 });
+            }
+
+            updateBasketUI();
+            showToast(`Added "${item.name}" to your basket!`);
+        }
+
+        function updateBasketQty(itemId, delta) {
+            const idx = basket.findIndex(entry => entry.item.id === itemId);
+            if (idx === -1) return;
+
+            basket[idx].qty += delta;
+            if (basket[idx].qty <= 0) {
+                basket.splice(idx, 1);
+            }
+            updateBasketUI();
+        }
+
+        function updateBasketUI() {
+            const totalQty = basket.reduce((sum, entry) => sum + entry.qty, 0);
+            const totalAmount = basket.reduce((sum, entry) => sum + (entry.item.price * entry.qty), 0);
+
+            document.getElementById('basketCountBadge').textContent = totalQty;
+            document.getElementById('basketTotalQty').textContent = `${totalQty} item${totalQty === 1 ? '' : 's'}`;
+            document.getElementById('basketTotalAmount').textContent = `₹${totalAmount}`;
+            document.getElementById('checkoutBtn').disabled = totalQty === 0;
+
+            const container = document.getElementById('basketItemsContainer');
+            if (basket.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-12">
+                        <i class="fa-solid fa-basket-shopping text-5xl mb-3 text-slate-200"></i>
+                        <p class="font-bold text-slate-600">Aapki basket abhi khali hai</p>
+                        <p class="text-xs mt-1 max-w-xs">Racks par click karein ya search karke saman basket mein daalein.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = basket.map(({ item, qty }) => `
+                <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="text-2xl">${item.emoji}</span>
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate">${item.name}</h4>
+                            <span class="text-xs text-slate-500">₹${item.price} &bull; Rack ${item.rack} (${item.slot})</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="updateBasketQty(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs">-</button>
+                        <span class="font-bold text-xs w-5 text-center">${qty}</span>
+                        <button onclick="updateBasketQty(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleBasketDrawer() {
+            const overlay = document.getElementById('basketDrawerOverlay');
+            const drawer = document.getElementById('basketDrawer');
+            const isHidden = overlay.classList.contains('hidden');
+
+            if (isHidden) {
+                overlay.classList.remove('hidden');
+                setTimeout(() => drawer.classList.remove('translate-x-full'), 10);
+            } else {
+                drawer.classList.add('translate-x-full');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+        }
+
+        function checkoutBasket() {
+            const totalAmount = basket.reduce((sum, entry) => sum + (entry.item.price * entry.qty), 0);
+            const totalQty = basket.reduce((sum, entry) => sum + entry.qty, 0);
+            basket = [];
+            updateBasketUI();
+            toggleBasketDrawer();
+            showToast(`Counter Billing Complete! Paid ₹${totalAmount} for ${totalQty} items. Dhanyawad! 🎉`, 'success');
+        }
+
+        // ==========================================
+        // 7. AMBIENT SUPERMARKET BACKGROUND MUSIC SYNTHESIZER (WEB AUDIO API)
+        //    Default ON on load + Auto-unlock on first user gesture for browser compliance
+        // ==========================================
+        let audioCtx = null;
+        let isMusicPlaying = true; // Default ON to simulate live store IoT speaker
+        let isAutoplayBlocked = false;
+        let currentTrackIndex = 0;
+        let musicLoopTimer = null;
+        let stepCounter = 0;
+
+        const MUSIC_TRACKS = [
+            {
+                name: "1. Chill Supermarket Lo-Fi",
+                tempoMs: 520,
+                wave: "sine",
+                // Warm major 7th / 9th retail lounge chords (frequencies in Hz)
+                chords: [
+                    [261.63, 329.63, 392.00, 493.88], // Cmaj7
+                    [220.00, 261.63, 329.63, 392.00], // Am7
+                    [174.61, 220.00, 261.63, 329.63], // Fmaj7
+                    [196.00, 246.94, 293.66, 349.23]  // G7
+                ],
+                melody: [523.25, 659.25, 587.33, 493.88, 523.25, 392.00, 440.00, 493.88]
+            },
+            {
+                name: "2. Pleasant Acoustic Breeze",
+                tempoMs: 420,
+                wave: "triangle",
+                chords: [
+                    [293.66, 369.99, 440.00, 523.25], // D7
+                    [196.00, 246.94, 293.66, 369.99], // Gmaj7
+                    [246.94, 293.66, 369.99, 440.00], // Bm7
+                    [220.00, 277.18, 329.63, 415.30]  // Amaj7
+                ],
+                melody: [587.33, 739.99, 659.25, 587.33, 493.88, 587.33, 659.25, 739.99]
+            },
+            {
+                name: "3. Upbeat Morning Mart",
+                tempoMs: 340,
+                wave: "sine",
+                chords: [
+                    [349.23, 440.00, 523.25, 659.25], // Fmaj7
+                    [392.00, 493.88, 587.33, 698.46], // G7
+                    [329.63, 392.00, 493.88, 587.33], // Em7
+                    [220.00, 261.63, 329.63, 392.00]  // Am7
+                ],
+                melody: [698.46, 783.99, 880.00, 783.99, 659.25, 587.33, 523.25, 659.25]
+            }
+        ];
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().then(() => {
+                    if (isAutoplayBlocked && isMusicPlaying) {
+                        isAutoplayBlocked = false;
+                        updateMusicUI();
+                        showToast(`IoT Store Speaker Synced: ${MUSIC_TRACKS[currentTrackIndex].name}`, 'music');
+                    }
+                }).catch(() => {});
+            }
+        }
+
+        function playSoftNote(freq, duration, volume = 0.035, type = 'sine') {
+            if (!audioCtx || !isMusicPlaying || audioCtx.state !== 'running') return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+
+            // Smooth attack and gentle release envelope (elevator/lofi vibe)
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(volume, now + 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration + 0.05);
+        }
+
+        function startMusicLoop() {
+            stopMusicLoop();
+            const track = MUSIC_TRACKS[currentTrackIndex];
+            stepCounter = 0;
+
+            const tick = () => {
+                if (!isMusicPlaying) return;
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+                const chordIdx = Math.floor(stepCounter / 4) % track.chords.length;
+                const currentChord = track.chords[chordIdx];
+
+                // Play soft warm chord on beat 0 of every bar
+                if (stepCounter % 4 === 0) {
+                    currentChord.forEach(freq => {
+                        playSoftNote(freq, (track.tempoMs * 3.8) / 1000, 0.022, track.wave);
+                    });
+                }
+
+                // Play gentle melodic bell note
+                const melFreq = track.melody[stepCounter % track.melody.length];
+                playSoftNote(melFreq, (track.tempoMs * 1.4) / 1000, 0.032, 'sine');
+
+                stepCounter++;
+            };
+
+            tick();
+            musicLoopTimer = setInterval(tick, track.tempoMs);
+        }
+
+        function stopMusicLoop() {
+            if (musicLoopTimer) {
+                clearInterval(musicLoopTimer);
+                musicLoopTimer = null;
+            }
+        }
+
+        function toggleMusicPlay() {
+            initAudioContext();
+            if (isAutoplayBlocked) {
+                isAutoplayBlocked = false;
+                isMusicPlaying = true;
+                updateMusicUI();
+                startMusicLoop();
+                showToast(`IoT Speaker Synced: ${MUSIC_TRACKS[currentTrackIndex].name}`, 'music');
+                return;
+            }
+
+            isMusicPlaying = !isMusicPlaying;
+            updateMusicUI();
+
+            if (isMusicPlaying) {
+                startMusicLoop();
+                showToast(`IoT Speaker Unmuted: ${MUSIC_TRACKS[currentTrackIndex].name}`, 'music');
+            } else {
+                stopMusicLoop();
+                showToast('IoT Store Speaker Muted', 'music');
+            }
+        }
+
+        function changeMusicTrack() {
+            initAudioContext();
+            isAutoplayBlocked = false;
+            currentTrackIndex = (currentTrackIndex + 1) % MUSIC_TRACKS.length;
+            isMusicPlaying = true;
+            updateMusicUI();
+            startMusicLoop();
+            showToast(`Switched Vibe: ${MUSIC_TRACKS[currentTrackIndex].name}`, 'music');
+        }
+
+        function updateMusicUI() {
+            const playIcon = document.getElementById('musicPlayIcon');
+            const eq = document.getElementById('eqVisualizer');
+            const label = document.getElementById('musicTrackName');
+            const statusEl = document.getElementById('iotSpeakerStatus');
+
+            if (isMusicPlaying && isAutoplayBlocked) {
+                playIcon.className = 'fa-solid fa-tower-broadcast text-amber-500 animate-pulse';
+                eq.classList.add('eq-playing');
+                statusEl.className = 'text-[9px] font-extrabold uppercase tracking-wider text-amber-600 flex items-center gap-1';
+                statusEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span> Tap anywhere to sync';
+                label.textContent = MUSIC_TRACKS[currentTrackIndex].name;
+            } else if (isMusicPlaying) {
+                playIcon.className = 'fa-solid fa-volume-high text-emerald-600';
+                eq.classList.add('eq-playing');
+                statusEl.className = 'text-[9px] font-extrabold uppercase tracking-wider text-emerald-600 flex items-center gap-1';
+                statusEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> IoT Speaker: LIVE';
+                label.textContent = MUSIC_TRACKS[currentTrackIndex].name;
+            } else {
+                playIcon.className = 'fa-solid fa-volume-xmark text-slate-400';
+                eq.classList.remove('eq-playing');
+                statusEl.className = 'text-[9px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1';
+                statusEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> IoT Speaker: Muted';
+                label.textContent = 'Store Music: Off';
+            }
+        }
+
+        function startDefaultStoreAmbience() {
+            initAudioContext();
+            isMusicPlaying = true;
+            startMusicLoop();
+
+            // Check if browser autoplay policy kept AudioContext suspended until first user interaction
+            if (audioCtx && audioCtx.state !== 'running') {
+                isAutoplayBlocked = true;
+                updateMusicUI();
+
+                const unlockAudio = () => {
+                    if (audioCtx && audioCtx.state !== 'running') {
+                        audioCtx.resume().then(() => {
+                            if (isMusicPlaying) {
+                                isAutoplayBlocked = false;
+                                updateMusicUI();
+                                showToast(`IoT Speaker Auto-Synced: ${MUSIC_TRACKS[currentTrackIndex].name}`, 'music');
+                            }
+                        }).catch(() => {});
+                    }
+                    ['pointerdown', 'touchstart', 'keydown'].forEach(evt =>
+                        document.removeEventListener(evt, unlockAudio)
+                    );
+                };
+
+                ['pointerdown', 'touchstart', 'keydown'].forEach(evt =>
+                    document.addEventListener(evt, unlockAudio, { once: true })
+                );
+            } else {
+                isAutoplayBlocked = false;
+                updateMusicUI();
+            }
+        }
+
+        function playSoftNote(freq, duration, volume = 0.035, type = 'sine') {
+            if (!audioCtx || !isMusicPlaying) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+
+            // Smooth attack and gentle release envelope (elevator/lofi vibe)
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(volume, now + 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration + 0.05);
+        }
+
+        function startMusicLoop() {
+            stopMusicLoop();
+            const track = MUSIC_TRACKS[currentTrackIndex];
+            stepCounter = 0;
+
+            const tick = () => {
+                if (!isMusicPlaying) return;
+                const chordIdx = Math.floor(stepCounter / 4) % track.chords.length;
+                const currentChord = track.chords[chordIdx];
+
+                // Play soft warm chord on beat 0 of every bar
+                if (stepCounter % 4 === 0) {
+                    currentChord.forEach(freq => {
+                        playSoftNote(freq, (track.tempoMs * 3.8) / 1000, 0.022, track.wave);
+                    });
+                }
+
+                // Play gentle melodic bell note
+                const melFreq = track.melody[stepCounter % track.melody.length];
+                playSoftNote(melFreq, (track.tempoMs * 1.4) / 1000, 0.032, 'sine');
+
+                stepCounter++;
+            };
+
+            tick();
+            musicLoopTimer = setInterval(tick, track.tempoMs);
+        }
+
+        function stopMusicLoop() {
+            if (musicLoopTimer) {
+                clearInterval(musicLoopTimer);
+                musicLoopTimer = null;
+            }
+        }
+
+        function toggleMusicPlay() {
+            initAudioContext();
+            isMusicPlaying = !isMusicPlaying;
+            updateMusicUI();
+
+            if (isMusicPlaying) {
+                startMusicLoop();
+                showToast(`Playing: ${MUSIC_TRACKS[currentTrackIndex].name}`, 'music');
+            } else {
+                stopMusicLoop();
+                showToast('Store background music paused', 'music');
+            }
+        }
+
+        function changeMusicTrack() {
+            initAudioContext();
+            currentTrackIndex = (currentTrackIndex + 1) % MUSIC_TRACKS.length;
+            isMusicPlaying = true;
+            updateMusicUI();
+            startMusicLoop();
+            showToast(`Switched Vibe: ${MUSIC_TRACKS[currentTrackIndex].name}`, 'music');
+        }
+
+        function updateMusicUI() {
+            const playIcon = document.getElementById('musicPlayIcon');
+            const eq = document.getElementById('eqVisualizer');
+            const label = document.getElementById('musicTrackName');
+
+            if (isMusicPlaying) {
+                playIcon.className = 'fa-solid fa-pause text-emerald-600';
+                eq.classList.add('eq-playing');
+                label.textContent = MUSIC_TRACKS[currentTrackIndex].name;
+            } else {
+                playIcon.className = 'fa-solid fa-play text-emerald-600';
+                eq.classList.remove('eq-playing');
+                label.textContent = 'Store Music: Off';
+            }
+        }
+
+        // ==========================================
+        // 8. UTILITIES & INITIALIZATION
+        // ==========================================
+        let toastTimeout = null;
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toastNotification');
+            const icon = document.getElementById('toastIcon');
+            const text = document.getElementById('toastMessage');
+
+            text.textContent = msg;
+            if (type === 'location') {
+                icon.className = 'fa-solid fa-location-dot text-amber-400';
+            } else if (type === 'music') {
+                icon.className = 'fa-solid fa-music text-sky-400';
+            } else {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400';
+            }
+
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        // Initialize Page
+        window.onload = () => {
+            renderRackItemsList(GROCERY_ITEMS);
+            updateBasketUI();
+            startDefaultStoreAmbience();
+        };
+    </script>
+</body>
+</html>
